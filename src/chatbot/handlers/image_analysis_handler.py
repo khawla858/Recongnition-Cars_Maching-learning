@@ -112,4 +112,10 @@ class ImageAnalysisHandler(BaseIntentHandler):
             lines.append(f"\n🚗 {brand} {model} ({msg['confidence']}: {confidence:.0%})")
         
         return "\n".join(lines)
-
+ 
+    
+    # AJOUTER : Suggestions après analyse
+    def _add_suggestions(self, analysis):
+        """Ajoute des suggestions basées sur l'analyse"""
+        if analysis.get("num_cars") > 0:
+               return "\n\n💡 Vous pouvez demander :\n• Spécifications de cette voiture\n• Problèmes fréquents\n• Recommandations similaires"

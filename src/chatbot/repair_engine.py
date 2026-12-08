@@ -129,3 +129,13 @@ class RepairEngine:
             "diy_possible": match_data["data"].get("diy_possible", False),
             "message": msg["message_template"].format(issue_name=issue_name)
         }
+    
+    # AJOUTER : Arbre de décision interactif
+    def interactive_diagnosis(self, symptoms, language):
+       """Diagnostic interactif avec questions/réponses"""
+       questions = {
+         "battery": [
+             {"q": "Les phares s'allument-ils ?", "yes": "alternator", "no": "battery"},
+             {"q": "Entendez-vous un clic au démarrage ?", "yes": "starter", "no": "battery"}
+        ]
+    }

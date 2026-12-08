@@ -107,6 +107,7 @@ def render_admin_sidebar():
         menu_items = [
             ("📊 Dashboard", "Adashboard"),
             ("📈 Rapports", "analytics"),
+            ("👥 Gestion Utilisateurs", "user_manager"),  # <-- AJOUTER
             ("🤖 Chatbot", "chatbot_admin"),  # <-- AJOUTER
             ("🔍 Détection", "detection_admin"),  # <-- AJOUTER
             ("🕘 Historique", "history"),
@@ -244,8 +245,8 @@ def show_admin_interface():
             show_user_manager()
         
         elif current_page == "history":
-            from app.admin.historyA import apply_history_styles
-            apply_history_styles()
+            from app.admin.historyA import show_history
+            show_history()
         
         elif current_page == "Detection":
             from app.user.detection import show_detection

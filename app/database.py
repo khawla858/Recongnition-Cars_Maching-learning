@@ -487,7 +487,7 @@ class DatabaseManager:
             return []
     
     def get_model_distribution(self, limit=10):
-        """Distribution des modèles détectés"""
+        """Distribution des modèles détectées"""
         try:
             conn = self._get_connection()
             cursor = conn.cursor(cursor_factory=RealDictCursor)
@@ -960,6 +960,118 @@ class DatabaseManager:
             
         except Exception as e:
             print(f"Erreur get_all_chats: {e}")
+            return []
+    
+    # ============================================
+    # 🆕 NOUVELLES MÉTHODES POUR HISTORY
+    # ============================================
+    
+    def get_all_detections_with_users(self, limit: int = 1000, start_date=None, end_date=None, user_id=None):
+        """Récupère toutes les détections avec infos utilisateurs"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor(cursor_factory=RealDictCursor)
+            
+            query = """
+                SELECT 
+                    d.id,
+                    d.original_filename,
+                    d.created_at,
+                    d.avg_confidence,
+                    d.processing_time,
+                    d.detection_count,
+                    dd.predicted_brand,
+                    dd.predicted_model,
+                    dd.bbox_confidence,
+                    dd.brand_confidence,
+                    dd.model_confidence,
+                    u.id as user_id,
+                    u.username,
+                    u.email,
+                    u.is_admin,
+                    u.first_name,
+                    u.last_name
+                FROM detections d
+                LEFT JOIN detection_details dd ON d.id = dd.detection_id
+                LEFT JOIN users u ON d.user_id = u.id
+                WHERE 1=1
+            """
+            params = []
+            
+            if start_date:
+                query += " AND DATE(d.created_at) >= %s"
+                params.append(start_date)
+            
+            if end_date:
+                query += " AND DATE(d.created_at) <= %s"
+                params.append(end_date)
+            
+            if user_id:
+                query += " AND d.user_id = %s"
+                params.append(user_id)
+            
+            query += " ORDER BY d.created_at DESC LIMIT %s"
+            params.append(limit)
+            
+            cursor.execute(query, params)
+            results = cursor.fetchall()
+            conn.close()
+            
+            return [dict(row) for row in results]
+            
+        except Exception as e:
+            print(f"❌ Erreur get_all_detections_with_users: {e}")
+            return []
+    
+    def get_all_chats_with_users(self, limit: int = 1000, start_date=None, end_date=None, user_id=None):
+        """Récupère tous les chats avec infos utilisateurs"""
+        try:
+            conn = self._get_connection()
+            cursor = conn.cursor(cursor_factory=RealDictCursor)
+            
+            query = """
+                SELECT 
+                    ch.id,
+                    ch.user_message,
+                    ch.bot_response,
+                    ch.detected_intent,
+                    ch.created_at,
+                    ch.response_time,
+                    u.id as user_id,
+                    u.username,
+                    u.email,
+                    u.is_admin,
+                    u.first_name,
+                    u.last_name
+                FROM chat_history ch
+                LEFT JOIN users u ON ch.user_id = u.id
+                WHERE 1=1
+            """
+            params = []
+            
+            if start_date:
+                query += " AND DATE(ch.created_at) >= %s"
+                params.append(start_date)
+            
+            if end_date:
+                query += " AND DATE(ch.created_at) <= %s"
+                params.append(end_date)
+            
+            if user_id:
+                query += " AND ch.user_id = %s"
+                params.append(user_id)
+            
+            query += " ORDER BY ch.created_at DESC LIMIT %s"
+            params.append(limit)
+            
+            cursor.execute(query, params)
+            results = cursor.fetchall()
+            conn.close()
+            
+            return [dict(row) for row in results]
+            
+        except Exception as e:
+            print(f"❌ Erreur get_all_chats_with_users: {e}")
             return []
 
 # CORRECTION DE AnalyticsManager

@@ -208,3 +208,8 @@ class IntentDetector:
         intent_data = self.knowledge_base.get("intents", {}).get(intent, {})
         responses = intent_data.get("responses", ["Je ne suis pas sûr de comprendre. Pouvez-vous reformuler ?"])
         return responses[0] if responses else "Je ne suis pas sûr de comprendre. Pouvez-vous reformuler ?"
+    
+    # AJOUTER : Apprentissage des nouveaux patterns
+    def learn_new_pattern(self, intent, example):
+       """Apprend un nouveau pattern à partir d'un exemple"""
+       self.knowledge_base["intents"][intent]["patterns"].append(example)

@@ -170,4 +170,14 @@ class CriteriaExtractor:
                 return category
         
         return None
+    
+    # AJOUTER : Extraction de caractéristiques avancées
+    def extract_advanced_features(self, text):
+       """Extrait des préférences avancées"""
+       features = {
+            "has_sunroof": "toit ouvrant" in text.lower(),
+            "has_leather": "cuir" in text.lower(),
+            "has_navigation": "gps" in text.lower() or "navigation" in text.lower(),
+            "automatic_transmission": "automatique" in text.lower()
+    }
 

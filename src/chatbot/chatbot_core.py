@@ -7,6 +7,7 @@ from src.chatbot.router import ChatbotRouter
 from src.chatbot.conversation_context import ConversationContext
 from src.logger import setup_logger
 from app.database import DatabaseManager
+import time
 
 logger = setup_logger(__name__)
 
@@ -29,6 +30,11 @@ class CarRecognitionChatbot:
         # Initialize router with context (handlers are created by router)
         self.router = ChatbotRouter(context=self.context_manager.get_context_for_handler())
         
+        # Performance metrics
+        self.message_count = 0
+        self.total_response_time = 0.0
+        self.successful_messages = 0
+        
         logger.info("CarRecognitionChatbot initialized with modular architecture and context management")
     
     def process_message(self, user_message: str, image_path: Optional[Path] = None) -> Dict:
@@ -42,6 +48,9 @@ class CarRecognitionChatbot:
         Returns:
             Chatbot response dictionary
         """
+        start_time = time.time()
+        self.message_count += 1
+        
         try:
             # Check if this is a follow-up question (use context)
             is_follow_up = self.context_manager.is_follow_up_question()
@@ -107,6 +116,11 @@ class CarRecognitionChatbot:
             if self.db_manager:
                 self.db_manager.insert_chat(user_message, response, intent)
             
+            # Update metrics
+            response_time = time.time() - start_time
+            self.total_response_time += response_time
+            self.successful_messages += 1
+            
             return {
                 "success": True,
                 "response": response,
@@ -115,15 +129,110 @@ class CarRecognitionChatbot:
                 "confidence": handler_result.get("confidence", 0.5),
                 "needs_clarification": handler_result.get("needs_clarification", False),
                 "conversation_state": self.context_manager.get_conversation_state(),
-                "is_follow_up": is_follow_up
+                "is_follow_up": is_follow_up,
+                "response_time": round(response_time, 3)
             }
         
         except Exception as e:
             logger.error(f"Error processing message: {e}", exc_info=True)
+            
+            # Update metrics (failure)
+            response_time = time.time() - start_time
+            self.total_response_time += response_time
+            
             return {
                 "success": False,
                 "response": f"Une erreur s'est produite : {str(e)}",
-                "intent": "error"
+                "intent": "error",
+                "response_time": round(response_time, 3)
+            }
+    
+    def process_image(self, uploaded_file) -> Dict:
+        """
+        Process uploaded image file
+        
+        Args:
+            uploaded_file: Uploaded file object from Streamlit
+        
+        Returns:
+            Response dictionary
+        """
+        start_time = time.time()
+        self.message_count += 1
+        
+        try:
+            # Save uploaded file temporarily
+            temp_dir = Path("temp")
+            temp_dir.mkdir(exist_ok=True)
+            
+            temp_path = temp_dir / uploaded_file.name
+            
+            # Save uploaded file
+            with open(temp_path, "wb") as f:
+                f.write(uploaded_file.getbuffer())
+            
+            # Update router context for image analysis
+            self.router.update_context(self.context_manager.get_context_for_handler())
+            
+            # Route with image_analysis intent
+            routing = self.router.route_message("analyser cette image")
+            handler = routing["handler"]
+            
+            # Let handler process the image
+            handler_result = handler.handle(
+                intent="image_analysis",
+                entities={},
+                user_message="analyser cette image",
+                image_path=temp_path
+            )
+            
+            response = handler_result.get("response", 
+                "✅ Image analysée avec succès.")
+            
+            # Update conversation context
+            self.context_manager.update_from_message(
+                intent="image_analysis",
+                entities={},
+                user_message="analyser cette image",
+                bot_response=response
+            )
+            
+            # Store in database if available
+            if self.db_manager:
+                self.db_manager.insert_chat(
+                    "📸 Image téléchargée", 
+                    response, 
+                    "image_analysis"
+                )
+            
+            # Clean up temp file
+            temp_path.unlink(missing_ok=True)
+            
+            # Update metrics
+            response_time = time.time() - start_time
+            self.total_response_time += response_time
+            self.successful_messages += 1
+            
+            return {
+                "success": True,
+                "response": response,
+                "intent": "image_analysis",
+                "confidence": handler_result.get("confidence", 0.9),
+                "response_time": round(response_time, 3)
+            }
+            
+        except Exception as e:
+            logger.error(f"Error processing image: {e}", exc_info=True)
+            
+            # Update metrics (failure)
+            response_time = time.time() - start_time
+            self.total_response_time += response_time
+            
+            return {
+                "success": False,
+                "response": f"Une erreur s'est produite lors de l'analyse de l'image : {str(e)}",
+                "intent": "error",
+                "response_time": round(response_time, 3)
             }
     
     def get_context(self) -> Dict[str, Any]:
@@ -161,3 +270,40 @@ class CarRecognitionChatbot:
             List of recent messages
         """
         return self.context_manager.get_recent_messages(n)
+    
+    def get_performance_metrics(self):
+        """Retourne les métriques du chatbot"""
+        avg_response_time = 0
+        if self.message_count > 0:
+            avg_response_time = self.total_response_time / self.message_count
+        
+        success_rate = 0
+        if self.message_count > 0:
+            success_rate = (self.successful_messages / self.message_count) * 100
+        
+        return {
+            "messages_processed": self.message_count,
+            "avg_response_time": round(avg_response_time, 3),
+            "success_rate": round(success_rate, 1),
+            "total_processing_time": round(self.total_response_time, 3),
+            "successful_messages": self.successful_messages,
+            "failed_messages": self.message_count - self.successful_messages
+        }
+    
+    def reset_metrics(self):
+        """Réinitialise les métriques de performance"""
+        self.message_count = 0
+        self.total_response_time = 0.0
+        self.successful_messages = 0
+        logger.info("Performance metrics reset")
+    
+    def get_conversation_stats(self):
+        """Obtenir les statistiques de la conversation actuelle"""
+        return {
+            "total_messages": len(self.context_manager.message_history),
+            "current_state": self.context_manager.get_conversation_state(),
+            "has_context": bool(self.context_manager.get_brand() or self.context_manager.get_model()),
+            "last_brand": self.context_manager.get_brand(),
+            "last_model": self.context_manager.get_model(),
+            "pending_clarification": bool(self.context_manager.get_pending_entities())
+        }

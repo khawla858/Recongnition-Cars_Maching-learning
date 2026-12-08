@@ -173,3 +173,10 @@ For example: the car won't start, the brakes squeak, a warning light comes on, e
         
         return "\n".join(lines)
 
+    # AJOUTER : Urgence du problème
+    def get_urgency_level(self, issue_type):
+        urgencies = {
+            "brake_pads": "HAUTE - Consultez un mécanicien rapidement",
+            "battery": "MOYENNE - Réparable dans les jours à venir",
+            "oil_change": "BASSE - Planifiez dans les prochaines semaines"
+    }

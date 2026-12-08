@@ -280,4 +280,14 @@ class CarSpecsHandler(BaseIntentHandler):
                 "needs_clarification": True,
                 "entities_used": {"brand": brand if brand else None, "model": model if model else None}
             }
+    
+    # AJOUTER : Gestion des années
+    def get_year_from_message(text):
+        """Extrait l'année du message utilisateur"""
+        import re
+    # Patterns pour années : 2020, '2020', '2020-2022', '2018 à 2020'
+        patterns = [
+           r'\b(19|20)\d{2}\b',  # 2020, 2018
+           r'\b\d{4}\s*[-à]\s*\d{4}\b',  # 2020-2022
+    ]
 

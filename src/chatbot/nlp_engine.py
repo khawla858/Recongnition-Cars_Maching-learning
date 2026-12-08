@@ -153,3 +153,25 @@ class NLPEngine:
         union = len(tokens1.union(tokens2))
         
         return intersection / union
+
+    # AJOUTER : Fuzzy matching amélioré
+    from difflib import SequenceMatcher
+
+    def fuzzy_match_entity(self, text, entity_list):
+      """Match flou pour gérer les fautes d'orthographe"""
+      best_match = None
+      best_ratio = 0
+    
+      for entity in entity_list:
+        ratio = SequenceMatcher(None, text, entity).ratio()
+        if ratio > best_ratio and ratio > 0.7:  # 70% de similarité
+            best_ratio = ratio
+            best_match = entity
+    
+      return best_match
+
+# AJOUTER : Extraction de nombres (années, prix)
+    def extract_numbers(self, text):
+      """Extrait tous les nombres du texte"""
+      import re
+      return [int(num) for num in re.findall(r'\b\d+\b', text)]

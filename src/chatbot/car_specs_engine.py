@@ -243,3 +243,9 @@ class CarSpecsEngine:
             lines.append(f"• {translated_key}: {translated_value}")
         
         return "\n".join(lines)
+    
+    # AJOUTER : Comparaison entre modèles
+    def compare_specs(self, brand1, model1, brand2, model2):
+         """Compare deux modèles côte à côte"""
+         pass
+
